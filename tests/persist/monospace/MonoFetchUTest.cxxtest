@@ -40,6 +40,12 @@
 
 using namespace opencog;
 
+static const Handle& truf_key(void)
+{
+	static Handle tk(createNode(PREDICATE_NODE, "*-TruthValueKey-*"));
+	return tk;
+}
+
 class MonoFetchUTest :  public CxxTest::TestSuite
 {
 	private:
@@ -133,8 +139,8 @@ void MonoFetchUTest::atomCompare(Handle a, Handle b, std::string where)
 		}
 	}
 
-	ValuePtr ta = a->getValue(truth_key());
-	ValuePtr tb = b->getValue(truth_key());
+	ValuePtr ta = a->getValue(truf_key());
+	ValuePtr tb = b->getValue(truf_key());
 	if (ta or tb)
 	{
 		TSM_ASSERT("Missing truth value", ta);

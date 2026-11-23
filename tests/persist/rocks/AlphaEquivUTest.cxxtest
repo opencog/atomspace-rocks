@@ -40,6 +40,12 @@
 
 using namespace opencog;
 
+static const Handle& truf_key(void)
+{
+	static Handle tk(createNode(PREDICATE_NODE, "*-TruthValueKey-*"));
+	return tk;
+}
+
 class AlphaEquivUTest :  public CxxTest::TestSuite
 {
 	private:
@@ -133,7 +139,7 @@ void AlphaEquivUTest::setup_data(void)
 
 	/* Populate the Storage with stuff that we will later query. */
 	Handle lx = al(LAMBDA_LINK, an(VARIABLE, "X"), an(CONCEPT, "A"));
-	lx->setValue(truth_key(), createFloatValue(std::vector<double>({0.11, 100})));
+	lx->setValue(truf_key(), createFloatValue(std::vector<double>({0.11, 100})));
 	lx->setValue(an(PREDICATE, "foo"),
 		createFloatValue(std::vector<double>{1, 2, 3}));
 
@@ -166,7 +172,7 @@ void AlphaEquivUTest::test_fetch(void)
 	store->barrier();
 
 	// Verify that the correct TV was fetched.
-	ValuePtr tvp = ly->getValue(truth_key());
+	ValuePtr tvp = ly->getValue(truf_key());
 	printf("Got TV: %s\n", tvp->to_string().c_str());
 
 	FloatValuePtr fv = FloatValueCast(tvp);
@@ -216,7 +222,7 @@ void AlphaEquivUTest::test_bulk_load(void)
 	Handle ly = al(LAMBDA_LINK, an(VARIABLE, "Y"), an(CONCEPT, "A"));
 
 	// Verify that the correct TV was loaded
-	ValuePtr tvp = ly->getValue(truth_key());
+	ValuePtr tvp = ly->getValue(truf_key());
 	TSM_ASSERT("Expecting non-null TV after bulk load", tvp != nullptr);
 
 	if (tvp)
@@ -273,7 +279,7 @@ void AlphaEquivUTest::test_remove(void)
 	lx = store->fetch_atom(lx);
 	store->barrier();
 
-	ValuePtr tvp = lx->getValue(truth_key());
+	ValuePtr tvp = lx->getValue(truf_key());
 	TSM_ASSERT("Expecting default TV", tvp == nullptr);
 
 	// Verify that other values are absent
@@ -310,7 +316,7 @@ void AlphaEquivUTest::test_recursive_remove(void)
 	lx = store->fetch_atom(lx);
 	store->barrier();
 
-	ValuePtr tvp = lx->getValue(truth_key());
+	ValuePtr tvp = lx->getValue(truf_key());
 	TSM_ASSERT("Expecting default TV", tvp == nullptr);
 
 	// Verify that other values are absent

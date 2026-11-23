@@ -41,6 +41,12 @@
 
 using namespace opencog;
 
+static const Handle& truf_key(void)
+{
+	static Handle tk(createNode(PREDICATE_NODE, "*-TruthValueKey-*"));
+	return tk;
+}
+
 class LargeZipfUTest :  public CxxTest::TestSuite
 {
 	private:
@@ -148,8 +154,8 @@ void LargeZipfUTest::atomCompare(Handle a, Handle b, std::string where)
 		}
 	}
 
-	ValuePtr ta = a->getValue(truth_key());
-	ValuePtr tb = b->getValue(truth_key());
+	ValuePtr ta = a->getValue(truf_key());
+	ValuePtr tb = b->getValue(truf_key());
 	if (ta or tb)
 	{
 		TSM_ASSERT("Missing truth value", ta);
@@ -234,7 +240,7 @@ int LargeZipfUTest::filler_up(AtomSpace *space)
 	{
 		hword[w] = space->add_node(CONCEPT_NODE, wrd + std::to_string(w));
 		ValuePtr tv(createFloatValue(std::vector<double>({1.0, 0.0, (double)((int) NWORDS/(w+1))})));
-		hword[w]->setValue(truth_key(), tv);
+		hword[w]->setValue(truf_key(), tv);
 	}
 
 	// Emulate a zipfian distribution.
@@ -252,7 +258,7 @@ int LargeZipfUTest::filler_up(AtomSpace *space)
 	{
 		hpair[p] = space->add_link(LIST_LINK, hword[w1], hword[w2]);
 		ValuePtr tv(createFloatValue(std::vector<double>({1.0, 0.0, (double)wmax})));
-		hpair[p]->setValue(truth_key(), tv);
+		hpair[p]->setValue(truf_key(), tv);
 
 		w2++;
 		p++;

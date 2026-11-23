@@ -42,6 +42,12 @@
 
 using namespace opencog;
 
+static const Handle& truf_key(void)
+{
+	static Handle tk(createNode(PREDICATE_NODE, "*-TruthValueKey-*"));
+	return tk;
+}
+
 class DeleteUTest :  public CxxTest::TestSuite
 {
     private:
@@ -153,8 +159,8 @@ void DeleteUTest::atomCompare(Handle a, Handle b, std::string where)
         }
     }
 
-    ValuePtr ta = a->getValue(truth_key());
-    ValuePtr tb = b->getValue(truth_key());
+    ValuePtr ta = a->getValue(truf_key());
+    ValuePtr tb = b->getValue(truf_key());
     if (ta or tb)
     {
         TSM_ASSERT("Missing truth value", ta);
@@ -181,8 +187,8 @@ void DeleteUTest::tvMiscompare(Handle a, Handle b, std::string where)
 {
     if (nullptr == a or nullptr == b) return;
 
-    ValuePtr ta = a->getValue(truth_key());
-    ValuePtr tb = b->getValue(truth_key());
+    ValuePtr ta = a->getValue(truf_key());
+    ValuePtr tb = b->getValue(truf_key());
     if (ta and tb)
     {
         TSM_ASSERT("Truth value should not match! " + where, (*ta)!=(*tb));
@@ -200,17 +206,17 @@ void DeleteUTest::add_to_space(int idx, AtomSpace *as, std::string id)
     // Create an atom ...
     ValuePtr stv(createFloatValue(std::vector<double>({0.11, 100.0+idx})));
     h1[idx] = as->add_node(SCHEMA_NODE, id + "fromNode");
-    h1[idx]->setValue(truth_key(), stv);
+    h1[idx]->setValue(truf_key(), stv);
     n1[idx] = NodeCast(h1[idx]);
 
     ValuePtr stv2(createFloatValue(std::vector<double>({0.22, 200.0+idx})));
     h2[idx] = as->add_node(SCHEMA_NODE, id + "toNode");
-    h2[idx]->setValue(truth_key(), stv2);
+    h2[idx]->setValue(truf_key(), stv2);
     n2[idx] = NodeCast(h2[idx]);
 
     ValuePtr stv3(createFloatValue(std::vector<double>({0.33, 300.0+idx})));
     h3[idx] = as->add_node(SCHEMA_NODE, id + "third wheel");
-    h3[idx]->setValue(truth_key(), stv3);
+    h3[idx]->setValue(truf_key(), stv3);
     n3[idx] = NodeCast(h3[idx]);
 
     // The NumberNode will go through the AtomTable clone factory
@@ -218,7 +224,7 @@ void DeleteUTest::add_to_space(int idx, AtomSpace *as, std::string id)
     char buf[40]; sprintf(buf, "%f", idx+0.14159265358979);
     h4[idx] = as->add_node(NUMBER_NODE, buf);
     ValuePtr stv4(createFloatValue(std::vector<double>({0.44, 400.0+idx})));
-    h4[idx]->setValue(truth_key(), stv4);
+    h4[idx]->setValue(truf_key(), stv4);
     n4[idx] = NodeCast(h4[idx]);
 
     HandleSeq hvec;
@@ -230,17 +236,17 @@ void DeleteUTest::add_to_space(int idx, AtomSpace *as, std::string id)
     // Note that SetLink is an unordered link.
     ValuePtr stv5(createFloatValue(std::vector<double>({0.55, 500.0+idx})));
     hl[idx] = as->add_link(SET_LINK, std::move(hvec));
-    hl[idx]->setValue(truth_key(), stv5);
+    hl[idx]->setValue(truf_key(), stv5);
     l[idx] = LinkCast(hl[idx]);
 
     ValuePtr stv6(createFloatValue(std::vector<double>({0.66, 600.0+idx})));
     hl2[idx] = as->add_link(LIST_LINK, hl[idx], h2[idx]);
-    hl2[idx]->setValue(truth_key(), stv6);
+    hl2[idx]->setValue(truf_key(), stv6);
     l2[idx] = LinkCast(hl2[idx]);
 
     ValuePtr stv7(createFloatValue(std::vector<double>({0.77, 700.0+idx})));
     hl3[idx] = as->add_link(EVALUATION_LINK, h1[idx], hl2[idx], h3[idx]);
-    hl3[idx]->setValue(truth_key(), stv7);
+    hl3[idx]->setValue(truf_key(), stv7);
     l3[idx] = LinkCast(hl3[idx]);
 }
 

@@ -41,6 +41,12 @@
 
 using namespace opencog;
 
+static const Handle& truf_key(void)
+{
+	static Handle tk(createNode(PREDICATE_NODE, "*-TruthValueKey-*"));
+	return tk;
+}
+
 class QueryPersistUTest :  public CxxTest::TestSuite
 {
 	private:
@@ -152,13 +158,13 @@ void QueryPersistUTest::setup_data(void)
 
 	// Sprinkle in some TruthValues
 	an(CONCEPT, "airplane") ->
-		setValue(truth_key(), createFloatValue(std::vector<double>({0.11, 100})));
+		setValue(truf_key(), createFloatValue(std::vector<double>({0.11, 100})));
 
 	an(CONCEPT, "bicycle") ->
-		setValue(truth_key(), createFloatValue(std::vector<double>({0.22, 100})));
+		setValue(truf_key(), createFloatValue(std::vector<double>({0.22, 100})));
 
 	an(CONCEPT, "car") ->
-		setValue(truth_key(), createFloatValue(std::vector<double>({0.33, 300})));
+		setValue(truf_key(), createFloatValue(std::vector<double>({0.33, 300})));
 
 	/* Push all atoms out to the database */
 	store->store_atomspace();
