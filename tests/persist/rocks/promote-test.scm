@@ -76,7 +76,7 @@
 	(test-equal "link-tv" 8 (get-cnt lilly))
 	(test-equal "foo-tv" 7 (get-cnt (cog-node 'Concept "foo")))
 	(test-equal "bar-tv" 4 (get-cnt (cog-node 'Concept "bar")))
-	(test-equal "link-bar-tv" #f (cog-value (cog-link 'List (Concept "bar")) pk))
+	(test-equal "link-bar-tv" #f (cog-value (cog-link 'List (Concept "bar")) (Predicate "kayfabe")))
 
 	; drop down one
 	(cog-set-atomspace! (gar top-space))
@@ -85,7 +85,7 @@
 		(cog-link 'List (Concept "foo") (List (Concept "bar")))))
 	(test-equal "foo-tv" 3 (get-cnt (cog-node 'Concept "foo")))
 	(test-equal "bar-tv" 4 (get-cnt (cog-node 'Concept "bar")))
-	(test-equal "link-bar-tv" #f (cog-value (cog-link 'List (Concept "bar")) pk))
+	(test-equal "link-bar-tv" #f (cog-value (cog-link 'List (Concept "bar")) (Predicate "kayfabe")))
 )
 
 (define (kill-top-store)
@@ -125,7 +125,7 @@
 	(test-equal "link-tv" 6 (get-cnt lilly))
 	(test-equal "foo-tv" 3 (get-cnt (cog-node 'Concept "foo")))
 	(test-equal "bar-tv" 4 (get-cnt (cog-node 'Concept "bar")))
-	(test-equal "link-bar-tv" #f (cog-value (cog-link 'List (Concept "bar")) pk))
+	(test-equal "link-bar-tv" #f (cog-value (cog-link 'List (Concept "bar")) (Predicate "kayfabe")))
 )
 
 

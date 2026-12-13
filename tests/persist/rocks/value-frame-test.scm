@@ -92,9 +92,9 @@
 	(test-equal "bar-space" mid1-space (cog-atomspace (gadr lilly)))
 
 	; Verify appropriate values
-	(test-equal "base-tv" #f (cog-value (cog-node 'Concept "foo") pk))
-	(test-equal "mid1-tv" #f (cog-value (cog-node 'Concept "bar") pk))
-	(test-equal "mid2-tv" #f (cog-value (cog-link 'List (Concept "bar")) pk))
+	(test-equal "base-tv" #f (cog-value (cog-node 'Concept "foo") (Predicate "kayfabe")))
+	(test-equal "mid1-tv" #f (cog-value (cog-node 'Concept "bar") (Predicate "kayfabe")))
+	(test-equal "mid2-tv" #f (cog-value (cog-link 'List (Concept "bar")) (Predicate "kayfabe")))
 	(test-equal "mid3-tv" 6 (get-cnt lilly))
 )
 

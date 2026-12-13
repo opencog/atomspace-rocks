@@ -4,7 +4,6 @@
 ;
 (use-modules (srfi srfi-1))
 
-(define pk (Predicate "kayfabe"))
 (define (set-cnt! ATOM FV) (cog-set-value! ATOM (Predicate "kayfabe") FV))
 (define (get-cnt ATOM) (inexact->exact (cog-value-ref (cog-value ATOM (Predicate "kayfabe")) 2)))
 
