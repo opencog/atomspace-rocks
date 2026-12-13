@@ -15,7 +15,7 @@ from opencog.atomspace import types, regenerate_types
 regenerate_types()
 
 # Import add_node for the type constructors below.
-from opencog.type_ctors import add_node
+from opencog.atomspace import add_node
 
 # Include the auto-generated type constructors.
 include "opencog/persist/rocks-types/persist_rocks_types.pyx"
