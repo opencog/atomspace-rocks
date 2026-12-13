@@ -101,8 +101,8 @@
 
 	; Verify appropriate values
 	(test-equal "link-top-tv" 7 (get-cnt lilly))
-	(test-equal "foo-top-tv" #f (cog-value (cog-node 'Concept "foo") pk))
-	(test-equal "bar-tv" #f (cog-value (cog-node 'Concept "bar") pk ))
+	(test-equal "foo-top-tv" #f (cog-value (cog-node 'Concept "foo") (Predicate "kayfabe")))
+	(test-equal "bar-tv" #f (cog-value (cog-node 'Concept "bar") (Predicate "kayfabe") ))
 
 	; ----------------------------------
 	(cog-set-atomspace! mid2-space)
@@ -113,8 +113,8 @@
 	(test-equal "foo2-space" base-space (cog-atomspace (cog-node 'Concept "foo")))
 	(test-equal "bar2-space" base-space (cog-atomspace (cog-node 'Concept "bar")))
 
-	(test-equal "foo2-tv" #f (cog-value (cog-node 'Concept "foo") pk))
-	(test-equal "bar-tv" #f (cog-value (cog-node 'Concept "bar") pk))
+	(test-equal "foo2-tv" #f (cog-value (cog-node 'Concept "foo") (Predicate "kayfabe")))
+	(test-equal "bar-tv" #f (cog-value (cog-node 'Concept "bar") (Predicate "kayfabe")))
 
 	; ----------------------------------
 	(cog-set-atomspace! mid1-space)
@@ -123,8 +123,8 @@
 	(test-equal "link1-space" mid1-space
 		(cog-atomspace (cog-link 'List (Concept "foo") (Concept "bar"))))
 
-	(test-equal "foo1-tv" #f (cog-value (cog-node 'Concept "foo") pk))
-	(test-equal "bar-tv" #f (cog-value (cog-node 'Concept "bar") pk))
+	(test-equal "foo1-tv" #f (cog-value (cog-node 'Concept "foo") (Predicate "kayfabe")))
+	(test-equal "bar-tv" #f (cog-value (cog-node 'Concept "bar") (Predicate "kayfabe")))
 	(test-equal "link-1-tv" 5
 		(get-cnt (cog-link 'List (Concept "foo") (Concept "bar"))))
 

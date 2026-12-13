@@ -57,9 +57,9 @@
 
 	; Verify appropriate values
 	(test-equal "link-tv" 6 (get-cnt lilly))
-	(test-equal "foo-tv" #f (cog-value (cog-node 'Concept "foo") pk))
-	(test-equal "bar-tv" #f (cog-value (cog-node 'Concept "bar") pk))
-	(test-equal "link-bar-tv" #f (cog-value (cog-link 'List (Concept "bar")) pk))
+	(test-equal "foo-tv" #f (cog-value (cog-node 'Concept "foo") (Predicate "kayfabe")))
+	(test-equal "bar-tv" #f (cog-value (cog-node 'Concept "bar") (Predicate "kayfabe")))
+	(test-equal "link-bar-tv" #f (cog-value (cog-link 'List (Concept "bar")) (Predicate "kayfabe")))
 )
 
 (define store-link "test store link")
