@@ -31,6 +31,7 @@
 #define _ATOMSPACE_ROCKS_STORAGE_H
 
 #include <atomic>
+#include <functional>
 #include <map>
 #include <mutex>
 #include "rocksdb/db.h"
@@ -99,12 +100,39 @@ class RocksStorage : public StorageNode
 		// Issue of sid needs to be atomic.
 		std::mutex _mtx_sid;
 
+		// Stripe locks covering the value snapshot->write window in
+		// storeAtom() and storeValue(), so that concurrent stores of
+		// the same atom cannot clobber each other's fresh values with
+		// stale snapshots.  Slot = hash(skid) & (N_STRIPES-1);
+		// collisions between different atoms only over-synchronize,
+		// never harm correctness.
+		//
+		// Each slot is padded to its own cache line: sizeof(std::mutex)
+		// is 40 B on glibc, so in a plain array adjacent slots would
+		// share a cache line, and threads locking neighboring slots
+		// would ping-pong that line (false sharing) on every
+		// acquire/release, even with zero logical contention.
+		static constexpr size_t N_STRIPES = 256;
+		struct alignas(64) PaddedMutex { std::mutex m; };
+		PaddedMutex _mtx_stripe[N_STRIPES];
+
+		// The stripe slot for a DB value key (skid).  Both value-write
+		// sites must use this same function on the identical, full
+		// skid string, so that racing stores of the same key always
+		// pick the same slot.
+		static size_t stripe_of(const std::string& skid)
+		{
+			return std::hash<std::string>{}(skid) & (N_STRIPES - 1);
+		}
+
 		// Assorted helper functions
 		size_t getHeight(const Handle&);
 		std::string findAtom(const Handle&);
 		std::string writeAtom(const Handle&, bool = true);
 		void appendToSidList(const std::string&, const std::string&);
 		void remFromSidList(const std::string&, const std::string&);
+		// Caller must hold the stripe lock for `skid`, and must have
+		// captured the Value under that lock.
 		void storeValue(const std::string& skid,
 		                const ValuePtr& vp);
 		void storeMissingAtom(AtomSpace*, const Handle&);
