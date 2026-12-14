@@ -237,9 +237,6 @@ std::string MonoStorage::writeAtom(const Handle& h)
 	// twice.
 	_rfile->Put(rocksdb::WriteOptions(), aid_key, sid);
 
-	// The rest is safe to do in parallel.
-	lck.unlock();
-
 #ifdef NEED_LIST_LOCK
 	// The-read-modify-write of the incoming-set list has to be
 	// protected from other callers, as well as from the atom
@@ -248,12 +245,18 @@ std::string MonoStorage::writeAtom(const Handle& h)
 	std::lock_guard<std::recursive_mutex> lilck(_mtx_list);
 #endif
 
+	// The writes that publish this sid must happen under the lock:
+	// if this section ran unlocked, a parallel store of the same
+	// atom could miss the Get() above, and have two different sids
+	// issued for the same atom.
 	// logger().debug("Store sid=>>%s<< for >>%s<<", sid.c_str(), satom.c_str());
 	_rfile->Put(rocksdb::WriteOptions(), pfx + satom, sid);
 	_rfile->Put(rocksdb::WriteOptions(), "a@" + sid + ":", shash+satom);
 
 	if (convertible)
 		appendToSidList(shash, sid);
+
+	lck.unlock();
 
 	// If its a Node, we are done.
 	if (not h->is_link()) return sid;
