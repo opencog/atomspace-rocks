@@ -93,10 +93,6 @@ class MonoStorage : public StorageNode
 			return std::hash<std::string>{}(skid) & (N_STRIPES - 1);
 		}
 
-#ifdef NEED_LIST_LOCK
-		// Guarantee atomic update of atom plus it's incoming set.
-		std::recursive_mutex _mtx_list;
-#endif
 		// Exception due to unknown atom type.
 		bool _unknown_type;
 

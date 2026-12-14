@@ -131,17 +131,12 @@ uint64_t RocksStorage::strtoaid(const std::string& sid) const
 //
 // The same trick is applied for incoming-sets. So, the entire
 // incoming set for an atom appears under the prefix `i@sid:` and
-// the incoming set of a given type is under `i@sid:stype`.  There
-// are two choices for how to store the incoming set: either as a
-// long space-separated list of sids, or by encoding each sid into
-// it's own key. The former style seems to cause issues when the
-// incoming set is large: the update of the large string seems to
-// drive RocksDB just crazy, leading to RAM and disk-usage issues.
+// the incoming set of a given type is under `i@sid:stype`.  Each
+// incoming sid is encoded into its own key.  The incoming set is
+// not stored as one long space-separated list of sids: updating
+// such a large string seems to drive RocksDB just crazy when the
+// incoming set is large, leading to RAM and disk-usage issues.
 // See https://github.com/facebook/rocksdb/issues/3216 for more.
-//
-// The current code will use the space-separated list when
-// #define USE_INLIST_STRING 1 is set, otherwise it uses one key
-// per incoming. (This code is in MonoStorageNode only).
 //
 // Multiple AtomSpaces
 // -------------------

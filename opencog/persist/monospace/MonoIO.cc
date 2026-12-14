@@ -33,11 +33,6 @@
 
 using namespace opencog;
 
-// The old incoming-list needs locks.
-#if USE_INLIST_STRING
-	#define NEED_LIST_LOCK 1
-#endif // USE_INLIST_STRING
-
 /// int to base-62 We use base62 not base64 because we
 /// want to reserve punctuation "just in case" as special chars.
 std::string MonoStorage::aidtostr(uint64_t aid) const
@@ -126,17 +121,12 @@ static const char* aid_key = "*-NextUnusedAID-*";
 //
 // The same trick is applied for incoming-sets. So, the entire
 // incoming set for an atom appears under the prefix `i@sid:` and
-// the incoming set of a given type is under `i@sid:stype`.  There
-// are two choices for how to store the incoming set: either as a
-// long space-separated list of sids, or by encoding each sid into
-// it's own key. The former style seems to cause issues when the
-// incoming set is large: the update of the large string seems to
-// drive RocksDB just crazy, leading to RAM and disk-usage issues.
+// the incoming set of a given type is under `i@sid:stype`.  Each
+// incoming sid is encoded into its own key.  The incoming set is
+// not stored as one long space-separated list of sids: updating
+// such a large string seems to drive RocksDB just crazy when the
+// incoming set is large, leading to RAM and disk-usage issues.
 // See https://github.com/facebook/rocksdb/issues/3216 for more.
-//
-// The current code will use the space-separated list when
-// #define USE_INLIST_STRING 1 is set, otherwise it uses one key
-// per incoming.
 
 // Debugging
 // ---------
@@ -236,14 +226,6 @@ std::string MonoStorage::writeAtom(const Handle& h)
 	// start using it in other records.  We want to avoid issuing it
 	// twice.
 	_rfile->Put(rocksdb::WriteOptions(), aid_key, sid);
-
-#ifdef NEED_LIST_LOCK
-	// The-read-modify-write of the incoming-set list has to be
-	// protected from other callers, as well as from the atom
-	// deletion code. Delete races are checked with a@ and so the
-	// update of a@ and i@ must be atomic.
-	std::lock_guard<std::recursive_mutex> lilck(_mtx_list);
-#endif
 
 	// The writes that publish this sid must happen under the lock:
 	// if this section ran unlocked, a parallel store of the same
@@ -428,9 +410,6 @@ void MonoStorage::getKeys(AtomSpace* as,
 			// because doing it any other way would require
 			// tracking keys. Which is hard; the atomspace was
 			// designed to NOT track keys on purpose, for efficiency.)
-#ifdef NEED_LIST_LOCK
-			std::lock_guard<std::recursive_mutex> lck(_mtx_list);
-#endif
 			_rfile->Delete(rocksdb::WriteOptions(), it->key());
 			continue;
 		}
@@ -597,12 +576,6 @@ void MonoStorage::removeAtom(AtomSpace* as, const Handle& h, bool recursive)
 		if (0 == sid.size()) return;
 	}
 
-#ifdef NEED_LIST_LOCK
-	// Removal needs to be atomic, and not race with other
-	// removals, nor with other manipulations of the incoming
-	// set. A plain-old lock is the easiest way to get this.
-	std::lock_guard<std::recursive_mutex> lck(_mtx_list);
-#endif
 	removeSatom(satom, sid, h->is_node(), recursive);
 }
 
@@ -684,46 +657,6 @@ void MonoStorage::removeSatom(const std::string& satom,
 	// It's stored with prefixes according to type, so this is a loop...
 	std::string ist = "i@" + sid + ":";
 
-#if USE_INLIST_STRING
-	auto it = _rfile->NewIterator(rocksdb::ReadOptions());
-	for (it->Seek(ist); it->Valid() and it->key().starts_with(ist); it->Next())
-	{
-		// If there is an incoming set, but were are not recursive,
-		// then refuse to do anything more.
-		if (not recursive)
-		{
-			delete it;
-			return;
-		}
-
-		// The list of sids of incoming Atoms.
-		std::string inset = it->value().ToString();
-
-		// Loop over the incoming set.
-		size_t nsk = 0;
-		size_t last = inset.find(' ');
-		while (std::string::npos != last)
-		{
-			// isid is the sid of an atom in the incoming set.
-			// Get the matching atom.
-			const std::string& isid = inset.substr(nsk, last-nsk);
-			std::string isatom;
-			_rfile->Get(rocksdb::ReadOptions(), "a@" + isid + ":", &isatom);
-
-			// Its possible its been already removed. For example,
-			// delete a in (Link (Link a b) a)
-			if (0 < isatom.size())
-				removeSatom(isatom, isid, false, recursive);
-
-			nsk = last + 1;
-			last = inset.find(' ', nsk);
-		}
-
-		// Finally, delete the inset itself.
-		_rfile->Delete(rocksdb::WriteOptions(), it->key());
-	}
-	delete it;
-#else
 	size_t istlen = ist.size();
 	auto it = _rfile->NewIterator(rocksdb::ReadOptions());
 	for (it->Seek(ist); it->Valid() and it->key().starts_with(ist); it->Next())
@@ -750,7 +683,6 @@ void MonoStorage::removeSatom(const std::string& satom,
 			removeSatom(isatom, isid, false, recursive);
 	}
 	delete it;
-#endif
 
 	// If the atom to be deleted has a hash, we need to remove it
 	// (the atom) from the list of other atoms having the same hash.
@@ -832,55 +764,24 @@ void MonoStorage::removeSatom(const std::string& satom,
 void MonoStorage::appendToInset(const std::string& klist,
                                  const std::string& sid)
 {
-#if USE_INLIST_STRING
-	appendToSidList(klist, sid);
-#else
 	std::string key = klist + "-" + sid;
 	rocksdb::Status s = _rfile->Put(rocksdb::WriteOptions(), key, "");
 	if (not s.ok())
 		throw IOException(TRACE_INFO, "Internal Error!");
-#endif
 }
 
 void MonoStorage::remFromInset(const std::string& klist,
                                 const std::string& sid)
 {
-#if USE_INLIST_STRING
-	remFromSidList(klist, sid);
-#else
 	std::string key = klist + "-" + sid;
 	rocksdb::Status s = _rfile->Delete(rocksdb::WriteOptions(), key);
 	if (not s.ok())
 		throw IOException(TRACE_INFO, "Internal Error!");
-#endif
 }
 
 /// Load the incoming set based on the key prefix `ist`.
 void MonoStorage::loadInset(AtomSpace* as, const std::string& ist)
 {
-#if USE_INLIST_STRING
-	auto it = _rfile->NewIterator(rocksdb::ReadOptions());
-	for (it->Seek(ist); it->Valid() and it->key().starts_with(ist); it->Next())
-	{
-		// The list of sids of incoming Atoms.
-		std::string inlist = it->value().ToString();
-
-		size_t nsk = 0;
-		size_t last = inlist.find(' ');
-		while (std::string::npos != last)
-		{
-			const std::string& sid = inlist.substr(nsk, last-nsk);
-
-			Handle hi = getAtom(sid);
-			getKeys(as, sid, hi);
-			as->add_atom(hi);
-			nsk = last + 1;
-			last = inlist.find(' ', nsk);
-		}
-	}
-	delete it;
-#else
-
 	// `ist` is either `i@ABC:ConceptNode-` or else it is
 	// just `i@ABC:` and we have to search for the dash.
 	size_t istlen = ist.size();
@@ -901,7 +802,6 @@ void MonoStorage::loadInset(AtomSpace* as, const std::string& ist)
 		as->add_atom(hi);
 	}
 	delete it;
-#endif
 }
 
 /// Backing API - get the incoming set.
