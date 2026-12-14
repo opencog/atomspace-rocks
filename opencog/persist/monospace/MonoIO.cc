@@ -287,7 +287,15 @@ void MonoStorage::storeAtom(const Handle& h, bool synchronous)
 
 	// Store all the keys on the atom ...
 	for (const Handle& key : h->getKeys())
-		storeValue(cid + writeAtom(key), h->getValue(key));
+	{
+		std::string skid = cid + writeAtom(key);
+		// The snapshot and the write must be atomic with respect to
+		// other stores of the same key, else a stale snapshot can
+		// clobber a fresher value in the DB.  writeAtom() above takes
+		// _mtx_sid briefly and releases it before we lock here.
+		std::lock_guard<std::mutex> lck(_mtx_stripe[stripe_of(skid)].m);
+		storeValue(skid, h->getValue(key));
+	}
 }
 
 void MonoStorage::storeValue(const std::string& skid,
@@ -303,10 +311,16 @@ void MonoStorage::storeValue(const Handle& h, const Handle& key)
 	CHECK_OPEN;
 	std::string sid = writeAtom(h);
 	std::string kid = writeAtom(key);
+
+	// Same stripe rule as in storeAtom()'s key loop: skid here is
+	// byte-identical to the skid built there, so racing stores of the
+	// same key pick the same slot.
+	std::string skid = "k@" + sid + ":" + kid;
+	std::lock_guard<std::mutex> lck(_mtx_stripe[stripe_of(skid)].m);
 	ValuePtr vp = h->getValue(key);
 
 	// First store the value
-	storeValue("k@" + sid + ":" + kid, vp);
+	storeValue(skid, vp);
 }
 
 /// Backing-store API.
