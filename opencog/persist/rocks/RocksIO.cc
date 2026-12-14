@@ -304,15 +304,18 @@ std::string RocksStorage::writeAtom(const Handle& h, bool need_mark)
 	// Issue a brand new sid for this atom.
 	sid = get_new_aid();
 
-	// The rest is safe to do in parallel.
-	lck.unlock();
-
+	// The writes that publish this sid must happen under the lock:
+	// if this section ran unlocked, a parallel store of the same
+	// atom could miss the Get() above, and have two different sids
+	// issued for the same atom.
 	// logger().debug("Store sid=>>%s<< for >>%s<<", sid.c_str(), satom.c_str());
 	_rfile->Put(rocksdb::WriteOptions(), pfx + satom, sid);
 	_rfile->Put(rocksdb::WriteOptions(), "a@" + sid + ":", shash+satom);
 
 	if (convertible)
 		appendToSidList(shash, sid);
+
+	lck.unlock();
 
 	if (_multi_space)
 	{
