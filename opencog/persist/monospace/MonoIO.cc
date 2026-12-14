@@ -122,11 +122,7 @@ static const char* aid_key = "*-NextUnusedAID-*";
 // The same trick is applied for incoming-sets. So, the entire
 // incoming set for an atom appears under the prefix `i@sid:` and
 // the incoming set of a given type is under `i@sid:stype`.  Each
-// incoming sid is encoded into its own key.  The incoming set is
-// not stored as one long space-separated list of sids: updating
-// such a large string seems to drive RocksDB just crazy when the
-// incoming set is large, leading to RAM and disk-usage issues.
-// See https://github.com/facebook/rocksdb/issues/3216 for more.
+// incoming sid is encoded into its own key.
 
 // Debugging
 // ---------
