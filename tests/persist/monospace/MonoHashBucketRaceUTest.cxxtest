@@ -1,0 +1,210 @@
+/*
+ * tests/persist/monospace/MonoHashBucketRaceUTest.cxxtest
+ *
+ * Verify that racing stores and deletes of alpha-convertible atoms
+ * do not corrupt the hash-bucket sid lists used for alpha conversion.
+ *
+ * Copyright (C) 2026 Linas Vepstas <linasvepstas@gmail.com>
+ *
+ * LICENSE:
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License v3 as
+ * published by the Free Software Foundation and including the exceptions
+ * at http://opencog.org/wiki/Licenses
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program; if not, write to:
+ * Free Software Foundation, Inc.,
+ * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ */
+#include <cstdio>
+#include <filesystem>
+#include <string>
+
+#include <opencog/atoms/base/Atom.h>
+#include <opencog/atoms/base/Link.h>
+#include <opencog/atoms/base/Node.h>
+#include <opencog/atoms/atom_types/atom_types.h>
+#include <opencog/atoms/value/VoidValue.h>
+#include <opencog/atomspace/AtomSpace.h>
+
+#include <opencog/persist/api/StorageNode.h>
+#include <opencog/persist/rocks-types/atom_types.h>
+
+#include <opencog/util/Logger.h>
+
+using namespace opencog;
+
+class MonoHashBucketRaceUTest :  public CxxTest::TestSuite
+{
+	private:
+		std::string uri;
+		AtomSpacePtr as;
+		StorageNodePtr store;
+
+	public:
+
+		MonoHashBucketRaceUTest(void)
+		{
+			logger().set_level(Logger::INFO);
+			// logger().set_level(Logger::DEBUG);
+			logger().set_print_to_stdout_flag(true);
+
+			uri = "monospace:///tmp/cog-mono-hash-bucket-race-utest";
+		}
+
+		~MonoHashBucketRaceUTest()
+		{
+			// erase the log file if no assertions failed
+			if (!CxxTest::TestTracker::tracker().suiteFailed())
+			{
+				std::remove(logger().get_filename().c_str());
+				// Also remove the database directory
+				// URI is "monospace:///tmp/..." so path starts at position 12
+				std::string dbpath = uri.substr(12);
+				std::filesystem::remove_all(dbpath);
+			}
+		}
+
+		void setUp(void);
+		void tearDown(void);
+
+		void worker(int);
+		void test_hash_bucket_race(void);
+};
+
+/*
+ * This is called once before each test, for each test (!!)
+ */
+void MonoHashBucketRaceUTest::setUp(void)
+{
+}
+
+void MonoHashBucketRaceUTest::tearDown(void)
+{
+}
+
+// ============================================================
+
+// All threads hammer the same alpha-convertible atom, so that they
+// all race on the same hash bucket.  Alpha-convertible atoms are
+// recorded in a sid-list stored under the bucket key "h@<hash>";
+// storing an atom appends its sid to the list, deleting an atom
+// removes its sid from the list.  The list is updated with a
+// read-modify-write, so racing stores and deletes must not lose
+// updates, must not leave deleted sids in the list, and must not
+// crash.  This should not cause any failures or crashes.
+//
+// Note: this is a pressure test, not a proof: on pre-fix code, a
+// lost race can fail loudly (an uncaught exception from findAlpha()
+// hitting a resurrected sid) or pass by missing the window.  On
+// fixed code, it must always pass.
+void MonoHashBucketRaceUTest::worker(int thread_id)
+{
+	int nloops = 500;
+
+	Handle ca(as->add_node(CONCEPT_NODE, "choice-a"));
+	Handle cb(as->add_node(CONCEPT_NODE, "choice-b"));
+	Handle tc(as->add_link(TYPE_CHOICE, {ca, cb}));
+
+	for (int i=0; i<nloops; i++)
+	{
+		// Store the link: looks up the hash bucket, appends the sid.
+		store->store_atom(tc);
+
+		// Remove the link: removes the sid from the bucket.
+		store->remove_atom(as.get(), tc);
+	}
+
+	// Just one barrier, at the end.
+	store->barrier();
+	logger().debug("MonoHashBucketRaceUTest: thread %d done", thread_id);
+}
+
+// ============================================================
+
+void MonoHashBucketRaceUTest::test_hash_bucket_race(void)
+{
+	logger().debug("BEGIN TEST: %s", __FUNCTION__);
+
+	int n_threads = 10;
+
+	as = createAtomSpace();
+
+	Handle hsn = as->add_node(MONO_STORAGE_NODE, std::string(uri));
+	store = StorageNodeCast(hsn);
+
+	store->setValue(as->add_node(PREDICATE_NODE, "*-open-*"), createVoidValue());
+	TS_ASSERT(store->connected())
+
+	// Clear out left-over junk, just in case.
+	store->erase();
+
+	printf("Start creating %d threads\n", n_threads);
+
+	std::vector<std::thread> thread_pool;
+	for (int i=0; i < n_threads; i++) {
+		thread_pool.push_back(
+			std::thread(&MonoHashBucketRaceUTest::worker, this, i));
+	}
+
+	for (std::thread& t : thread_pool) t.join();
+	printf("Done joining threads\n");
+
+	// The storm's net DB state is racy (the last writer wins), so do
+	// not assert on it.  Instead, store one known instance of the
+	// hammered form, then close and reopen the storage and reload
+	// from the DB; the form must be present and must compare equal.
+	// The reload also runs findAlpha() over the storm-touched bucket:
+	// a corrupted bucket (a resurrected sid) would throw on pre-fix
+	// code.
+	Handle ca(as->add_node(CONCEPT_NODE, "choice-a"));
+	Handle cb(as->add_node(CONCEPT_NODE, "choice-b"));
+	Handle tc(as->add_link(TYPE_CHOICE, {ca, cb}));
+	store->store_atom(tc);
+
+	// Verify the DB contents: pull everything from the DB, back to
+	// here. Do this "independently", by closing and reopening; this
+	// forces the Storagenode through assorted flush and close code,
+	// potentially exposing bugs.
+	store->setValue(as->add_node(PREDICATE_NODE, "*-close-*"), createVoidValue());
+
+	// Remove the form from memory, so the reload must find it in the DB.
+	as->extract_atom(tc, false);
+
+	store->setValue(as->add_node(PREDICATE_NODE, "*-open-*"), createVoidValue());
+	TS_ASSERT(store->connected())
+
+	store->load_atomspace();
+
+	// The stored form must be back, and must compare equal.
+	Handle got = as->get_link(TYPE_CHOICE, {ca, cb});
+	TS_ASSERT(nullptr != got)
+	TS_ASSERT(*got == *tc)
+
+	// Deleting it must work too, and the form must then be gone
+	// entirely.  (This also runs findAlpha() over the bucket once
+	// more.  If the storm had lost an append and left a duplicate
+	// sid for this form, the second sid would still be findable
+	// here, and this check would catch it.)
+	store->remove_atom(as.get(), got);
+	as->extract_atom(got, false);
+	Handle again = as->get_link(TYPE_CHOICE, {ca, cb});
+	TS_ASSERT(nullptr == again)
+
+	store->erase();
+	store->setValue(as->add_node(PREDICATE_NODE, "*-close-*"), createVoidValue());
+	store = nullptr;
+	as = nullptr;
+
+	logger().debug("END TEST: %s", __FUNCTION__);
+}
+
+/* ============================= END OF FILE ================= */

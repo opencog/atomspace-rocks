@@ -19,6 +19,7 @@ ADD_CXXTEST(MonoDeleteUTest)
 ADD_CXXTEST(MonoAlphaEquivUTest)
 ADD_CXXTEST(MonoMultiPersistUTest)
 ADD_CXXTEST(MonoMultiDeleteUTest)
+ADD_CXXTEST(MonoHashBucketRaceUTest)
 ADD_CXXTEST(MonoQueryPersistUTest)
 #
 ADD_CXXTEST(MonoLargeFlatUTest)
