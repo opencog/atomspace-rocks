@@ -1,5 +1,5 @@
 /*
- * tests/persist/mono/MonoBasicSaveUTest.cxxtest
+ * tests/persist/monospace/MonoBasicSaveUTest.cxxtest
  *
  * Most basic, simplest sniff test, saves and restores a few atoms.
  * Copied from tests/persist/sql/MonoBasicSaveUTest.cxxtest and

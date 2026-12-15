@@ -32,8 +32,6 @@
 #include <opencog/atoms/base/Link.h>
 #include <opencog/atoms/base/Node.h>
 #include <opencog/atoms/atom_types/atom_types.h>
-#include <opencog/atoms/value/FloatValue.h>
-#include <opencog/atoms/value/LinkValue.h>
 #include <opencog/atoms/value/VoidValue.h>
 #include <opencog/atomspace/AtomSpace.h>
 
@@ -171,9 +169,15 @@ void MultiDeleteUTest::test_add_delete(void)
 	printf("Post-update AtomSpace size=%lu\n", as->get_size());
 	// printf("AtomSpace contents =\n%s\n", as->to_string().c_str());
 
-	// Verify the local AtomSpace size. Should be 35:
-	// The StorageNode itself, the (Concept "aaaa"), *-open-* predicate, and
-	// 16 Concept and Lists from thread-id modulo 16
+	// Verify the local AtomSpace size: 3 + 2*(n_threads + 6), which is
+	// 35 for the n_threads = 10 configured above.  The 3 are the
+	// StorageNode, (Concept "a") and the (Predicate "*-open-*").
+	// Each thread t creates the numbered Concepts "0" through "t+6",
+	// since the id is (thread_id + i) modulo (thread_id + 7); over all
+	// the threads, that is the n_threads + 6 Concepts "0" through
+	// "n_threads + 5", plus one alpha-equivalent List per numbered
+	// Concept.  The removes hit the database only, not the local
+	// AtomSpace, so all of these are still here.
 	// Note: *-IsKeyFlag-* is NOT added by store_atom, only by load operations
 	TS_ASSERT_EQUALS(as->get_size(), 3 + 2*(n_threads+6));
 
@@ -198,11 +202,15 @@ void MultiDeleteUTest::test_add_delete(void)
 	store->load_atomspace();
 	printf("Final AtomSpace size=%lu\n", as->get_size());
 
-	// Size should be 21: the 18 from before plus
-	// (Predicate "*-TruthValueKey-*"), (Predicate "*-IsKeyFlag-*"), and *-open-*
+	// After the reload, the size should be between 5 + n_threads + 6
+	// and 5 + 2*(n_threads + 6), i.e. between 21 and 37 here.  The
+	// lower bound is the StorageNode, the *-open-* and *-close-*
+	// predicates, (Concept "a"), the n_threads + 6 numbered Concepts,
+	// and the *-IsKeyFlag-* marker that the load adds; the upper
+	// bound adds one more for each of the n_threads + 6 Lists.
 	// Well, actually, there is no guarantee that the removes will
 	// happen after the stores. Best we can do is check lower and
-	// upper bounds of 21 and 37:
+	// upper bounds:
 	size_t min_size = 5 + n_threads + 6;
 	size_t max_size = 5 + 2*(n_threads + 6);
 	if (as->get_size() < min_size or max_size < as->get_size())

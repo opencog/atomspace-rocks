@@ -1,7 +1,7 @@
 /*
- * tests/persist/mono/AlphaEquivUTest.cxxtest
+ * tests/persist/monospace/MonoAlphaEquivUTest.cxxtest
  *
- * Test alpha-equivalence.  Assumes PerisistUTest and ValueSaveUTest
+ * Test alpha-equivalence.  Assumes MonoPersistUTest and MonoValueSaveUTest
  * are passing.
  *
  * Copyright (C) 2008, 2009, 2013, 2020 Linas Vepstas <linasvepstas@gmail.com>
@@ -46,7 +46,7 @@ static const Handle& truf_key(void)
 	return tk;
 }
 
-class AlphaEquivUTest :  public CxxTest::TestSuite
+class MonoAlphaEquivUTest :  public CxxTest::TestSuite
 {
 	private:
 		AtomSpacePtr _as;
@@ -54,8 +54,8 @@ class AlphaEquivUTest :  public CxxTest::TestSuite
 
 	public:
 
-		AlphaEquivUTest(void);
-		~AlphaEquivUTest()
+		MonoAlphaEquivUTest(void);
+		~MonoAlphaEquivUTest()
 		{
 			// erase the log file if no assertions failed
 			if (!CxxTest::TestTracker::tracker().suiteFailed())
@@ -78,7 +78,7 @@ class AlphaEquivUTest :  public CxxTest::TestSuite
 		void test_recursive_remove(void);
 };
 
-AlphaEquivUTest::AlphaEquivUTest(void)
+MonoAlphaEquivUTest::MonoAlphaEquivUTest(void)
 {
 	logger().set_level(Logger::DEBUG);
 	logger().set_print_to_stdout_flag(true);
@@ -89,19 +89,19 @@ AlphaEquivUTest::AlphaEquivUTest(void)
 /*
  * This is called once before each test, for each test (!!)
  */
-void AlphaEquivUTest::setUp(void)
+void MonoAlphaEquivUTest::setUp(void)
 {
 	_as = nullptr;
 }
 
-void AlphaEquivUTest::tearDown(void)
+void MonoAlphaEquivUTest::tearDown(void)
 {
 	kill_data();
 }
 
 // ============================================================
 
-void AlphaEquivUTest::kill_data(void)
+void MonoAlphaEquivUTest::kill_data(void)
 {
 	MonoStorage *astore = new MonoStorage(uri);
 	astore->open();
@@ -125,7 +125,7 @@ void AlphaEquivUTest::kill_data(void)
 #define PREDICATE PREDICATE_NODE
 #define VARIABLE VARIABLE_NODE
 
-void AlphaEquivUTest::setup_data(void)
+void MonoAlphaEquivUTest::setup_data(void)
 {
 	kill_data();
 
@@ -152,7 +152,7 @@ void AlphaEquivUTest::setup_data(void)
 // ============================================================
 
 // Test fetching by an alpha-equivalent name
-void AlphaEquivUTest::test_fetch(void)
+void MonoAlphaEquivUTest::test_fetch(void)
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
 
@@ -197,7 +197,7 @@ void AlphaEquivUTest::test_fetch(void)
 // ============================================================
 
 // Test removal by an alpha-equivalent name
-void AlphaEquivUTest::test_remove(void)
+void MonoAlphaEquivUTest::test_remove(void)
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
 
@@ -235,7 +235,7 @@ void AlphaEquivUTest::test_remove(void)
 // ============================================================
 
 // Test recursive removal of alpha-equivalences
-void AlphaEquivUTest::test_recursive_remove(void)
+void MonoAlphaEquivUTest::test_recursive_remove(void)
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
 

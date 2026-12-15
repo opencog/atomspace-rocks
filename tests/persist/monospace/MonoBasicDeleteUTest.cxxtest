@@ -1,5 +1,5 @@
 /*
- * tests/persist/mono/BasicDeleteUTest.cxxtest
+ * tests/persist/monospace/MonoBasicDeleteUTest.cxxtest
  *
  * Verify that deletion of keys works, even if some Atoms are still
  * using those keys.
@@ -43,14 +43,14 @@
 
 using namespace opencog;
 
-class BasicDeleteUTest :  public CxxTest::TestSuite
+class MonoBasicDeleteUTest :  public CxxTest::TestSuite
 {
 	private:
 		std::string uri;
 
 	public:
 
-		BasicDeleteUTest(void)
+		MonoBasicDeleteUTest(void)
 		{
 			logger().set_level(Logger::INFO);
 			// logger().set_level(Logger::DEBUG);
@@ -59,7 +59,7 @@ class BasicDeleteUTest :  public CxxTest::TestSuite
 			uri = "monospace:///tmp/cog-mono-basic-delete-utest";
 		}
 
-		~BasicDeleteUTest()
+		~MonoBasicDeleteUTest()
 		{
 			// erase the log file if no assertions failed
 			if (!CxxTest::TestTracker::tracker().suiteFailed())
@@ -84,17 +84,17 @@ class BasicDeleteUTest :  public CxxTest::TestSuite
 /*
  * This is called once before each test, for each test (!!)
  */
-void BasicDeleteUTest::setUp(void)
+void MonoBasicDeleteUTest::setUp(void)
 {
 }
 
-void BasicDeleteUTest::tearDown(void)
+void MonoBasicDeleteUTest::tearDown(void)
 {
 }
 
 // ============================================================
 
-void BasicDeleteUTest::test_duplicates(void)
+void MonoBasicDeleteUTest::test_duplicates(void)
 {
 	logger().debug("BEGIN TEST: %s", __FUNCTION__);
 
@@ -142,7 +142,7 @@ void BasicDeleteUTest::test_duplicates(void)
 
 // ============================================================
 
-void BasicDeleteUTest::test_recursive(void)
+void MonoBasicDeleteUTest::test_recursive(void)
 {
 	logger().debug("BEGIN TEST: %s", __FUNCTION__);
 
@@ -269,7 +269,7 @@ void BasicDeleteUTest::test_recursive(void)
 
 // ============================================================
 
-void BasicDeleteUTest::test_key_deletion(void)
+void MonoBasicDeleteUTest::test_key_deletion(void)
 {
 	logger().debug("BEGIN TEST: %s", __FUNCTION__);
 
@@ -374,7 +374,7 @@ void BasicDeleteUTest::test_key_deletion(void)
 
 // This tests for a nasty off-by-one bug that showed up
 // in RocksDB. Make sure it never happens again.
-void BasicDeleteUTest::test_key_corruption(void)
+void MonoBasicDeleteUTest::test_key_corruption(void)
 {
 	logger().debug("BEGIN TEST: %s", __FUNCTION__);
 

@@ -1,5 +1,5 @@
 /*
- * tests/persist/mono/MultiDeleteUTest.cxxtest
+ * tests/persist/monospace/MonoMultiDeleteUTest.cxxtest
  *
  * Verify that racing atom insertion and deletion does not trigger
  * internal errors.
@@ -32,8 +32,6 @@
 #include <opencog/atoms/base/Link.h>
 #include <opencog/atoms/base/Node.h>
 #include <opencog/atoms/atom_types/atom_types.h>
-#include <opencog/atoms/value/FloatValue.h>
-#include <opencog/atoms/value/LinkValue.h>
 #include <opencog/atoms/value/VoidValue.h>
 #include <opencog/atomspace/AtomSpace.h>
 #include <opencog/persist/rocks-types/atom_types.h>
@@ -44,7 +42,7 @@
 
 using namespace opencog;
 
-class MultiDeleteUTest :  public CxxTest::TestSuite
+class MonoMultiDeleteUTest :  public CxxTest::TestSuite
 {
 	private:
 		std::string uri;
@@ -53,7 +51,7 @@ class MultiDeleteUTest :  public CxxTest::TestSuite
 
 	public:
 
-		MultiDeleteUTest(void)
+		MonoMultiDeleteUTest(void)
 		{
 			logger().set_level(Logger::INFO);
 			// logger().set_level(Logger::DEBUG);
@@ -62,7 +60,7 @@ class MultiDeleteUTest :  public CxxTest::TestSuite
 			uri = "monospace:///tmp/cog-mono-multi-delete-utest";
 		}
 
-		~MultiDeleteUTest()
+		~MonoMultiDeleteUTest()
 		{
 			// erase the log file if no assertions failed
 			if (!CxxTest::TestTracker::tracker().suiteFailed())
@@ -85,11 +83,11 @@ class MultiDeleteUTest :  public CxxTest::TestSuite
 /*
  * This is called once before each test, for each test (!!)
  */
-void MultiDeleteUTest::setUp(void)
+void MonoMultiDeleteUTest::setUp(void)
 {
 }
 
-void MultiDeleteUTest::tearDown(void)
+void MonoMultiDeleteUTest::tearDown(void)
 {
 }
 
@@ -99,7 +97,7 @@ void MultiDeleteUTest::tearDown(void)
 // This is designed so that multiple threads will be
 // touching the same atoms, adding and removing the same atoms.
 // This should not cause any failures or crashes.
-void MultiDeleteUTest::worker(int thread_id)
+void MonoMultiDeleteUTest::worker(int thread_id)
 {
 	int nloops = 50;
 	int nsplice = 50;
@@ -138,7 +136,7 @@ void MultiDeleteUTest::worker(int thread_id)
 
 // ============================================================
 
-void MultiDeleteUTest::test_add_delete(void)
+void MonoMultiDeleteUTest::test_add_delete(void)
 {
 	logger().debug("BEGIN TEST: %s", __FUNCTION__);
 
@@ -163,7 +161,7 @@ void MultiDeleteUTest::test_add_delete(void)
 	std::vector<std::thread> thread_pool;
 	for (int i=0; i < n_threads; i++) {
 		thread_pool.push_back(
-			std::thread(&MultiDeleteUTest::worker, this, i));
+			std::thread(&MonoMultiDeleteUTest::worker, this, i));
 	}
 
 	for (std::thread& t : thread_pool) t.join();
@@ -172,10 +170,15 @@ void MultiDeleteUTest::test_add_delete(void)
 	printf("Post-update AtomSpace size=%lu\n", as->get_size());
 	// printf("AtomSpace contents =\n%s\n", as->to_string().c_str());
 
-	// Verify the local AtomSpace size. Should be 34:
-	// The StorageNode itself, the (Concept "aaaa") and
-	// 16 Concept and Lists from thread-id modulo 16
-	// +1 for (Predicate "*-open-*")
+	// Verify the local AtomSpace size: 3 + 2*(n_threads + 6), which is
+	// 35 for the n_threads = 10 configured above.  The 3 are the
+	// StorageNode, (Concept "a") and the (Predicate "*-open-*").
+	// Each thread t creates the numbered Concepts "0" through "t+6",
+	// since the id is (thread_id + i) modulo (thread_id + 7); over all
+	// the threads, that is the n_threads + 6 Concepts "0" through
+	// "n_threads + 5", plus one alpha-equivalent List per numbered
+	// Concept.  The removes hit the database only, not the local
+	// AtomSpace, so all of these are still here.
 	TS_ASSERT_EQUALS(as->get_size(), 3 + 2*(n_threads+6));
 
 	// Verify the DB contents: pull everything from the DB,
@@ -199,8 +202,12 @@ void MultiDeleteUTest::test_add_delete(void)
 	store->load_atomspace();
 	printf("Final AtomSpace size=%lu\n", as->get_size());
 
-	// Size should be 18: the 18 from before, plus predicates:
-	// +1 for (Predicate "*-open-*"), +1 for (Predicate "*-close-*")
+	// After the reload, the size should be exactly 5 + n_threads + 5:
+	// the StorageNode, the *-open-* and *-close-* predicates,
+	// (Concept "a"), and the n_threads + 6 numbered Concepts.  The
+	// last write to every List is a remove, so they are all gone from
+	// the database, and the mono load adds no marker predicates, so
+	// there is nothing else to count.
 	size_t expected_size = 5 + n_threads + 5;
 	if (as->get_size() != expected_size)
 		printf("Error: Bad size! AtomSpace contents =\n%s\n",

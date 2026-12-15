@@ -1,5 +1,5 @@
 /*
- * tests/persist/mono/ValueSaveUTest.cxxtest
+ * tests/persist/monospace/MonoValueSaveUTest.cxxtest
  *
  * Test of save and restore of generic values.
  * Ported from tests/persist/sql/multi-driver/ValueSaveUTest.cxxtest
@@ -51,7 +51,7 @@ static const Handle& truf_key(void)
 	return tk;
 }
 
-class ValueSaveUTest :  public CxxTest::TestSuite
+class MonoValueSaveUTest :  public CxxTest::TestSuite
 {
 	private:
 		std::string uri;
@@ -59,7 +59,7 @@ class ValueSaveUTest :  public CxxTest::TestSuite
 
 	public:
 
-		ValueSaveUTest(void)
+		MonoValueSaveUTest(void)
 		{
 			logger().set_level(Logger::INFO);
 			// logger().set_level(Logger::DEBUG);
@@ -68,7 +68,7 @@ class ValueSaveUTest :  public CxxTest::TestSuite
 			uri = "monospace:///tmp/cog-mono-value-save-utest";
 		}
 
-		~ValueSaveUTest()
+		~MonoValueSaveUTest()
 		{
 			// erase the log file if no assertions failed
 			if (!CxxTest::TestTracker::tracker().suiteFailed())
@@ -97,9 +97,9 @@ class ValueSaveUTest :  public CxxTest::TestSuite
 /*
  * This is called once before each test, for each test (!!)
  */
-void ValueSaveUTest::setUp(void) {}
+void MonoValueSaveUTest::setUp(void) {}
 
-void ValueSaveUTest::tearDown(void) {}
+void MonoValueSaveUTest::tearDown(void) {}
 
 // ============================================================
 /**
@@ -107,7 +107,7 @@ void ValueSaveUTest::tearDown(void) {}
  * Test passes if the save succeeds; the accuracy of the save
  * is not tested (i.e. there's no restore; that's in the next test.
  */
-void ValueSaveUTest::test_single_atom_save()
+void MonoValueSaveUTest::test_single_atom_save()
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
 
@@ -168,7 +168,7 @@ void ValueSaveUTest::test_single_atom_save()
  * Similar to above, but attempts to verify that the saved
  * values are correct.
  */
-void ValueSaveUTest::check_one(ValuePtr pap, bool fetchkey)
+void MonoValueSaveUTest::check_one(ValuePtr pap, bool fetchkey)
 {
 	Handle bkey(createNode(PREDICATE_NODE, "some pred key"));
 	Handle batom(createNode(CONCEPT_NODE, "some node"));
@@ -215,7 +215,7 @@ void ValueSaveUTest::check_one(ValuePtr pap, bool fetchkey)
 	TS_ASSERT(*pap == *fap);
 }
 
-void ValueSaveUTest::test_save_restore(bool fkey)
+void MonoValueSaveUTest::test_save_restore(bool fkey)
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
 
@@ -275,7 +275,7 @@ void ValueSaveUTest::test_save_restore(bool fkey)
 // Test the fetch_all_atoms_of_type() method in the atomspace.
 // The fetch should restore the truth values, and the other values,
 // as well.  This tests the fetching of nodes.
-void ValueSaveUTest::test_load_by_type()
+void MonoValueSaveUTest::test_load_by_type()
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
 
@@ -399,7 +399,7 @@ void ValueSaveUTest::test_load_by_type()
 // as well.  This tests the fetching of links. This differs from
 // the above, in that the values of the outgoing set should NOT
 // be fetched.
-void ValueSaveUTest::test_link_by_type()
+void MonoValueSaveUTest::test_link_by_type()
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
 
@@ -604,7 +604,7 @@ void ValueSaveUTest::test_link_by_type()
 
 // Same as test_link_by_type() except that the StringValue
 // has some nasties intended to confuse parsing.
-void ValueSaveUTest::test_link_by_type_quoted()
+void MonoValueSaveUTest::test_link_by_type_quoted()
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
 
@@ -811,7 +811,7 @@ void ValueSaveUTest::test_link_by_type_quoted()
 // Test the fetch_incoming_set() method in the atomspace.
 // The fetch should restore the truth values, and the other values,
 // as well, but only on the incoming set!
-void ValueSaveUTest::test_incoming()
+void MonoValueSaveUTest::test_incoming()
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
 

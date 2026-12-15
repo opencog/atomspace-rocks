@@ -1,5 +1,5 @@
 /*
- * tests/persist/mono/LargeZipfTest.cxxtest
+ * tests/persist/monospace/MonoLargeZipfUTest.cxxtest
  *
  * Emulate word-pair dataset with Zipfian incoming sets.
  * This creates nodes with large incoming sets; database should
@@ -47,7 +47,7 @@ static const Handle& truf_key(void)
 	return tk;
 }
 
-class LargeZipfUTest :  public CxxTest::TestSuite
+class MonoLargeZipfUTest :  public CxxTest::TestSuite
 {
 	private:
 		AtomSpacePtr _as;
@@ -60,8 +60,8 @@ class LargeZipfUTest :  public CxxTest::TestSuite
 
 	public:
 
-		LargeZipfUTest(void);
-		~LargeZipfUTest();
+		MonoLargeZipfUTest(void);
+		~MonoLargeZipfUTest();
 
 		void setUp(void);
 		void tearDown(void);
@@ -76,14 +76,14 @@ class LargeZipfUTest :  public CxxTest::TestSuite
 		void test_atomspace(void);
 };
 
-LargeZipfUTest:: LargeZipfUTest(void)
+MonoLargeZipfUTest:: MonoLargeZipfUTest(void)
 {
 	// logger().set_level(Logger::DEBUG);
 	logger().set_level(Logger::INFO);
 	logger().set_print_to_stdout_flag(true);
 }
 
-LargeZipfUTest::~LargeZipfUTest()
+MonoLargeZipfUTest::~MonoLargeZipfUTest()
 {
 	// erase the log file if no assertions failed
 	if (!CxxTest::TestTracker::tracker().suiteFailed())
@@ -97,12 +97,12 @@ LargeZipfUTest::~LargeZipfUTest()
 /*
  * This is called once before each test, for each test (!!)
  */
-void LargeZipfUTest::setUp(void)
+void MonoLargeZipfUTest::setUp(void)
 {
 	_as = createAtomSpace();
 }
 
-void LargeZipfUTest::tearDown(void)
+void MonoLargeZipfUTest::tearDown(void)
 {
 	_as = nullptr;
 	kill_data();
@@ -110,7 +110,7 @@ void LargeZipfUTest::tearDown(void)
 
 // ============================================================
 
-void LargeZipfUTest::kill_data(void)
+void MonoLargeZipfUTest::kill_data(void)
 {
 	MonoStorage *astore = new MonoStorage("monospace:///tmp/cog-mono-large-zipf-utest");
 	astore->open();
@@ -129,7 +129,7 @@ void LargeZipfUTest::kill_data(void)
 
 // ============================================================
 
-void LargeZipfUTest::atomCompare(Handle a, Handle b, std::string where)
+void MonoLargeZipfUTest::atomCompare(Handle a, Handle b, std::string where)
 {
 	// printf("Check %s expect %s\n", where.c_str(), a->to_string().c_str());
 	TSM_ASSERT("No atom found", b != nullptr);
@@ -179,7 +179,7 @@ void LargeZipfUTest::atomCompare(Handle a, Handle b, std::string where)
 
 // ============================================================
 
-void LargeZipfUTest::fetch_space(AtomSpace *space, StorageNodePtr store)
+void MonoLargeZipfUTest::fetch_space(AtomSpace *space, StorageNodePtr store)
 {
 	for (int w=0; w<NWORDS; w++)
 	{
@@ -196,7 +196,7 @@ void LargeZipfUTest::fetch_space(AtomSpace *space, StorageNodePtr store)
 	}
 }
 
-void LargeZipfUTest::check_space(AtomSpace *space, std::string dbgmsg)
+void MonoLargeZipfUTest::check_space(AtomSpace *space, std::string dbgmsg)
 {
 	for (int w=0; w<NWORDS; w++)
 	{
@@ -213,7 +213,7 @@ void LargeZipfUTest::check_space(AtomSpace *space, std::string dbgmsg)
 	}
 }
 
-void LargeZipfUTest::check_empty(AtomSpace *space)
+void MonoLargeZipfUTest::check_empty(AtomSpace *space)
 {
 	for (int w=0; w<NWORDS; w++)
 	{
@@ -232,7 +232,7 @@ void LargeZipfUTest::check_empty(AtomSpace *space)
 
 // ============================================================
 
-int LargeZipfUTest::filler_up(AtomSpace *space)
+int MonoLargeZipfUTest::filler_up(AtomSpace *space)
 {
 	// Emulate a word, with a spelling that is not long, not short ...
 	std::string wrd = "Word-ishy ";
@@ -290,7 +290,7 @@ int LargeZipfUTest::filler_up(AtomSpace *space)
 
 // ============================================================
 
-void LargeZipfUTest::test_atomspace(void)
+void MonoLargeZipfUTest::test_atomspace(void)
 {
 	logger().debug("BEGIN TEST: %s", __FUNCTION__);
 

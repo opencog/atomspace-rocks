@@ -1,5 +1,5 @@
 /*
- * tests/persist/rocks/LargeZipfTest.cxxtest
+ * tests/persist/rocks/LargeZipfUTest.cxxtest
  *
  * Emulate word-pair dataset with Zipfian incoming sets.
  * This creates nodes with large incoming sets; database should

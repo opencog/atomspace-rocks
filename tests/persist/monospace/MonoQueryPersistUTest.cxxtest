@@ -1,7 +1,7 @@
 /*
- * tests/persist/mono/QueryPersistUTest.cxxtest
+ * tests/persist/monospace/MonoQueryPersistUTest.cxxtest
  *
- * Test persistence queries.  Assumes PerisistUTest and ValueSaveUTest
+ * Test persistence queries.  Assumes MonoPersistUTest and MonoValueSaveUTest
  * are passing.
  *
  * Copyright (C) 2008, 2009, 2013, 2020 Linas Vepstas <linasvepstas@gmail.com>
@@ -47,7 +47,7 @@ static const Handle& truf_key(void)
 	return tk;
 }
 
-class QueryPersistUTest :  public CxxTest::TestSuite
+class MonoQueryPersistUTest :  public CxxTest::TestSuite
 {
 	private:
 		AtomSpacePtr _as;
@@ -55,8 +55,8 @@ class QueryPersistUTest :  public CxxTest::TestSuite
 
 	public:
 
-		QueryPersistUTest(void);
-		~QueryPersistUTest()
+		MonoQueryPersistUTest(void);
+		~MonoQueryPersistUTest()
 		{
 			// erase the log file if no assertions failed
 			if (!CxxTest::TestTracker::tracker().suiteFailed())
@@ -78,7 +78,7 @@ class QueryPersistUTest :  public CxxTest::TestSuite
 		void test_join(void);
 };
 
-QueryPersistUTest:: QueryPersistUTest(void)
+MonoQueryPersistUTest:: MonoQueryPersistUTest(void)
 {
 	logger().set_level(Logger::DEBUG);
 	logger().set_print_to_stdout_flag(true);
@@ -89,12 +89,12 @@ QueryPersistUTest:: QueryPersistUTest(void)
 /*
  * This is called once before each test, for each test (!!)
  */
-void QueryPersistUTest::setUp(void)
+void MonoQueryPersistUTest::setUp(void)
 {
 	_as = nullptr;
 }
 
-void QueryPersistUTest::tearDown(void)
+void MonoQueryPersistUTest::tearDown(void)
 {
 	_as = nullptr;
 	kill_data();
@@ -102,7 +102,7 @@ void QueryPersistUTest::tearDown(void)
 
 // ============================================================
 
-void QueryPersistUTest::kill_data(void)
+void MonoQueryPersistUTest::kill_data(void)
 {
 	MonoStorage *astore = new MonoStorage(uri);
 	astore->open();
@@ -125,7 +125,7 @@ void QueryPersistUTest::kill_data(void)
 #define CONCEPT CONCEPT_NODE
 #define VARIABLE VARIABLE_NODE
 
-void QueryPersistUTest::setup_data(void)
+void MonoQueryPersistUTest::setup_data(void)
 {
 	kill_data();
 
@@ -171,7 +171,7 @@ void QueryPersistUTest::setup_data(void)
 	store->barrier();
 }
 
-void QueryPersistUTest::test_meet(void)
+void MonoQueryPersistUTest::test_meet(void)
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
 
@@ -232,7 +232,7 @@ void QueryPersistUTest::test_meet(void)
 	logger().info("END TEST: %s", __FUNCTION__);
 }
 
-void QueryPersistUTest::test_join(void)
+void MonoQueryPersistUTest::test_join(void)
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
 

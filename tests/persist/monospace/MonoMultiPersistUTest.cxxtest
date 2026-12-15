@@ -1,9 +1,9 @@
 /*
- * tests/persist/mono/MultiPersistUTest.cxxtest
+ * tests/persist/monospace/MonoMultiPersistUTest.cxxtest
  *
- * Test multi-threaded persistence.  Assumes PersistUTest is passing.
+ * Test multi-threaded persistence.  Assumes MonoPersistUTest is passing.
  * Ported over from original unit test at
- * tests/persist/sql/multi-driver/MultiPersistUTest.cxxtest
+ * tests/persist/sql/multi-driver/MonoMultiPersistUTest.cxxtest
  *
  * Copyright (C) 2008, 2009, 2013, 2017, 2019 Linas Vepstas
  * SPDX-License-Identifier: AGPL-3.0-or-later
@@ -50,7 +50,7 @@ static const Handle& truf_key(void)
 	return tk;
 }
 
-class MultiPersistUTest :  public CxxTest::TestSuite
+class MonoMultiPersistUTest :  public CxxTest::TestSuite
 {
     private:
         AtomSpacePtr _as;
@@ -79,8 +79,8 @@ class MultiPersistUTest :  public CxxTest::TestSuite
 
     public:
 
-        MultiPersistUTest(void);
-        ~MultiPersistUTest()
+        MonoMultiPersistUTest(void);
+        ~MonoMultiPersistUTest()
         {
             // erase the log file if no assertions failed
             if (!CxxTest::TestTracker::tracker().suiteFailed())
@@ -105,7 +105,7 @@ class MultiPersistUTest :  public CxxTest::TestSuite
         void test_atomspace(void);
 };
 
-MultiPersistUTest:: MultiPersistUTest(void)
+MonoMultiPersistUTest:: MonoMultiPersistUTest(void)
 {
     // logger().set_level(Logger::DEBUG);
     logger().set_level(Logger::INFO);
@@ -132,7 +132,7 @@ MultiPersistUTest:: MultiPersistUTest(void)
 /*
  * This is called once before each test, for each test (!!)
  */
-void MultiPersistUTest::setUp(void)
+void MonoMultiPersistUTest::setUp(void)
 {
     _as = createAtomSpace();
 
@@ -142,7 +142,7 @@ void MultiPersistUTest::setUp(void)
     TS_ASSERT(store->connected())
 }
 
-void MultiPersistUTest::tearDown(void)
+void MonoMultiPersistUTest::tearDown(void)
 {
     store.reset();
     _as = nullptr;
@@ -150,7 +150,7 @@ void MultiPersistUTest::tearDown(void)
 
 // ============================================================
 
-void MultiPersistUTest::atomCompare(Handle a, Handle b, std::string where)
+void MonoMultiPersistUTest::atomCompare(Handle a, Handle b, std::string where)
 {
     logger().debug("Check %s expect %s", where.c_str(), a->to_string().c_str());
     TSM_ASSERT("No atom found", b != nullptr);
@@ -216,7 +216,7 @@ void MultiPersistUTest::atomCompare(Handle a, Handle b, std::string where)
 
 // ============================================================
 
-void MultiPersistUTest::add_to_space(int idx, AtomSpace *as,
+void MonoMultiPersistUTest::add_to_space(int idx, AtomSpace *as,
                                      StorageNodePtr store, std::string id)
 {
     // Create an atom ...
@@ -278,7 +278,7 @@ void MultiPersistUTest::add_to_space(int idx, AtomSpace *as,
     fflush(stdout);
 }
 
-void MultiPersistUTest::fetch_space(int idx, StorageNodePtr space)
+void MonoMultiPersistUTest::fetch_space(int idx, StorageNodePtr space)
 {
     Handle ab1 = createNode(n1[idx]->get_type(), n1[idx]->get_name());
     Handle hb1(ab1->get_handle());
@@ -317,7 +317,7 @@ void MultiPersistUTest::fetch_space(int idx, StorageNodePtr space)
     space->fetch_atom(hlb3);
 }
 
-void MultiPersistUTest::check_space(int idx, AtomSpace *space, std::string dbgmsg)
+void MonoMultiPersistUTest::check_space(int idx, AtomSpace *space, std::string dbgmsg)
 {
     // printf("Checking %d\n", idx);
     fflush(stdout);
@@ -356,7 +356,7 @@ void MultiPersistUTest::check_space(int idx, AtomSpace *space, std::string dbgms
     atomCompare(hl3[idx], hlb3, dbgmsg + "-hlinkb3");
 }
 
-void MultiPersistUTest::check_empty(int idx, AtomSpace *space)
+void MonoMultiPersistUTest::check_empty(int idx, AtomSpace *space)
 {
     std::string nam1 = n1[idx]->get_name();
     Handle hb1 = space->get_node(n1[idx]->get_type(), std::move(nam1));
@@ -386,7 +386,7 @@ void MultiPersistUTest::check_empty(int idx, AtomSpace *space)
 
 // ============================================================
 
-void MultiPersistUTest::threaded_add(int thread_id)
+void MonoMultiPersistUTest::threaded_add(int thread_id)
 {
     int idx = 0;
     int off = NHACK*thread_id;
@@ -410,7 +410,7 @@ void MultiPersistUTest::threaded_add(int thread_id)
 // ============================================================
 // Perform one repetition of the unit test.
 
-void MultiPersistUTest::test_atomspace(void)
+void MonoMultiPersistUTest::test_atomspace(void)
 {
     logger().debug("BEGIN TEST: %s", __FUNCTION__);
 
@@ -419,7 +419,7 @@ void MultiPersistUTest::test_atomspace(void)
     std::vector<std::thread> thread_pool;
     for (int i=0; i < n_threads; i++) {
         thread_pool.push_back(
-            std::thread(&MultiPersistUTest::threaded_add, this, i));
+            std::thread(&MonoMultiPersistUTest::threaded_add, this, i));
     }
 
     for (std::thread& t : thread_pool) t.join();

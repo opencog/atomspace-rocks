@@ -1,7 +1,7 @@
 /*
- * tests/persist/mono/MonoFetchUTest.cxxtest
+ * tests/persist/monospace/MonoFetchUTest.cxxtest
  *
- * Test atom fetch semantics.  Assumes PersistUTest is passing.
+ * Test atom fetch semantics.  Assumes MonoPersistUTest is passing.
  * Ported over from original unit test at
  * tests/persist/sql/multi-driver/MonoFetchUTest.cxxtest
  *
@@ -76,7 +76,6 @@ class MonoFetchUTest :  public CxxTest::TestSuite
 
 		void atomCompare(Handle, Handle, std::string);
 		void test_stuff(void);
-		void xxxtest_readonly(void); // Don't run this; its broken.
 };
 
 MonoFetchUTest::MonoFetchUTest(void)
@@ -224,96 +223,6 @@ void MonoFetchUTest::test_stuff(void)
 	etv = createFloatValue(std::vector<double>({0.2, 0.22}));
 	TS_ASSERT(tv != nullptr);
 	TS_ASSERT((*tv) == (*etv));
-
-	eval->eval("(cog-close)");
-	logger().debug("END TEST: %s", __FUNCTION__);
-}
-
-// ============================================================
-
-// Disable this unit test, for now. The new messaging-API style
-// prevents easy solutions to the management of read-only AtomSpaces.
-//
-// There are three issues:
-// 1) The message to be sent must already be in the AtomSpace,
-//    before it is marked read-only.
-// 2) The (TypeNode type) must be likewise.
-// 3) Read-only AtomSpaces block the set-value call/method, and so
-//    messages cannot be sent to atoms in a read-only AtomSpace.
-//
-// The concept of read-only needs to be re-examined in the light of
-// message-passing interfaces. The current semantics are unclear and
-// of little utility.
-void MonoFetchUTest::xxxtest_readonly(void)
-{
-	logger().debug("BEGIN TEST: %s", __FUNCTION__);
-
-	// First, initialize the database
-	eval->eval("(use-modules (opencog persist) (opencog persist-mono))");
-	eval->eval(srv_open);
-	eval->eval(R"((define tvkey (Predicate "*-TruthValueKey-*")))");
-	eval->eval(R"((cog-set-value! (Concept "AAA") tvkey (FloatValue 0.1 0.11)))");
-	eval->eval(R"((cog-set-value! (Concept "BBB") tvkey (FloatValue 0.2 0.22)))");
-	eval->eval(R"((List (Concept "AAA") (Concept "BBB")))");
-	eval->eval("(store-atomspace)");
-	eval->eval("(cog-close)");
-
-	_as = createAtomSpace();
-	eval = SchemeEval::get_scheme_evaluator(_as);
-	eval->eval(srv_open);
-	_as->set_read_only();
-
-	// Despite the AtomSpace being readonly, we should still be
-	// able to load atoms from the database.
-	eval->eval(R"((load-atoms-of-type 'ConceptNode))");
-	TS_ASSERT(false == eval->eval_error());
-	if (eval->eval_error())
-		printf("load-atoms-of-type error = %s\n",
-			eval->get_error_string().c_str());
-	eval->eval("(barrier)");
-	TS_ASSERT(false == eval->eval_error());
-	std::string prt = eval->eval("(cog-prt-atomspace)");
-	printf("Atomspace contents:\n%s\n", prt.c_str());
-	Handle a = eval->eval_h(R"((Concept "AAA"))");
-	TS_ASSERT(nullptr != a);
-
-	ValuePtr tv = eval->eval_v(R"((cog-value (Concept "AAA") tvkey))");
-	ValuePtr etv = createFloatValue(std::vector<double>({0.1, 0.11}));
-	TS_ASSERT((*tv) == (*etv));
-	printf("Expecting %s\n", etv->to_string().c_str());
-	printf("Got %s\n", tv->to_string().c_str());
-
-	// No one is messing with the flag, eh?
-	TS_ASSERT(true == _as->get_read_only());
-	Handle c = _as->add_node(CONCEPT_NODE, "foobar");
-	TS_ASSERT(c == nullptr);
-
-	// Try to change TV on A -- should fail; should get old value.
-	// We should get an assert, for good measure.
-	// The assert is turned into an evaluator error.
-	TS_ASSERT(false == eval->eval_error());
-	eval->clear_pending();
-	eval->eval(R"((cog-set-value! (Concept "AAA") tvkey (FloatValue 0.3 0.33)))");
-	TS_ASSERT(eval->eval_error());
-	eval->clear_pending();
-	tv = eval->eval_v(R"((cog-value (Concept "AAA") tvkey))");
-	TS_ASSERT((*tv) == (*etv));
-
-	// Should be possible to extract, even though its read-only
-	TS_ASSERT_EQUALS(3, _as->get_size());
-	eval->eval(R"((cog-extract! (Concept "AAA")))");
-	eval->eval(R"((cog-extract! (Concept "BBB")))");
-	TS_ASSERT_EQUALS(1, _as->get_size());
-
-	// And re-load them again.
-	eval->eval(R"((load-atoms-of-type 'ConceptNode))");
-	eval->eval("(barrier)");
-	TS_ASSERT_EQUALS(3, _as->get_size());
-
-	TS_ASSERT(true == _as->get_read_only());
-	Handle d = _as->add_node(CONCEPT_NODE, "barfoo");
-	TS_ASSERT(d == nullptr);
-	TS_ASSERT_EQUALS(3, _as->get_size());
 
 	eval->eval("(cog-close)");
 	logger().debug("END TEST: %s", __FUNCTION__);
