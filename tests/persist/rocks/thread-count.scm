@@ -64,7 +64,7 @@
 	(store-atom edge)
 	(unlock-mutex mtx)
 
-	; These will race and ruin the counts.
+	; In a buggy implementation, these would race and ruin the counts.
 	(fetch-atom ca)
 	(fetch-atom cb)
 	(do-inc-cnt! ca 1)

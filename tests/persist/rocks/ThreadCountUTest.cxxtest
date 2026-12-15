@@ -180,24 +180,18 @@ void ThreadCountUTest::check(size_t expected, const char* cmd)
 	{
 		long diff = (long)expected - (long)totcnt;
 
-		// The "observe" and "pushy" commands have known, documented
-		// races that can lose a few increments in the Rocks DB (see the
-		// long comments in test_tv_incr() and test_push_pop() below).
-		// Tolerate small undercounts for those, with a big fat WARNING,
-		// but fail on overcounts, on larger undercounts, and on any
-		// mismatch for the commands that are not racy.
+		// The "pushy" command has a known, documented race (the COW
+		// race; see the long comment in test_push_pop() below) that can
+		// clobber a few increments in the base atomspace itself, so
+		// both of its checks can undercount.  Tolerate small
+		// undercounts for it, with a big fat WARNING, but fail on
+		// overcounts and on larger undercounts.
 		//
-		// Note: for "observe", only the reloaded check is racy: the
-		// in-memory count is guaranteed by the atomic incrementCount().
-		// For "pushy", both checks can undercount, because the COW
-		// race can clobber counts in the base atomspace itself.
-		bool racy_cmd;
-		if (strstr(cmd, "observe") != nullptr)
-			racy_cmd = (strstr(cmd, "reloaded") != nullptr);
-		else if (strstr(cmd, "pushy") != nullptr)
-			racy_cmd = true;
-		else
-			racy_cmd = false;
+		// All other commands are strict.  The get-then-store race in
+		// storeValue() that used to make "observe reloaded" undercount
+		// is fixed: the value snapshot-to-write window is stripe-locked
+		// now, so observe needs no leniency.
+		bool racy_cmd = (strstr(cmd, "pushy") != nullptr);
 
 		if (racy_cmd and diff > 0 and diff <= 3)
 		{
@@ -209,10 +203,9 @@ void ThreadCountUTest::check(size_t expected, const char* cmd)
 			printf("#   expected: %lu increments\n", expected);
 			printf("#   observed: %lu increments\n", totcnt);
 			printf("#   lost:     %ld increment(s)\n", diff);
-			printf("#   This is the documented get-then-store race in\n");
-			printf("#   RocksStorage::storeValue(), and the COW race in\n");
-			printf("#   pushy.  See the comments in test_tv_incr() and\n");
-			printf("#   test_push_pop() below.  Not failing the test.\n");
+			printf("#   This is the documented COW race in pushy.  See\n");
+			printf("#   the comment in test_push_pop() below.  Not\n");
+			printf("#   failing the test.\n");
 			printf("############################################################\n");
 			printf("\n");
 			logger().warn("ThreadCountUTest: known race: %s undercounted "
@@ -281,7 +274,7 @@ void ThreadCountUTest::harness(int n_loops, const char* cmd)
 	as->clear();
 
 	// ----------------------------------------------
-	// Reload from storage. Verify that counts are es expected.
+	// Reload from storage. Verify that counts are as expected.
 
 	as = createAtomSpace();
 
@@ -304,36 +297,6 @@ void ThreadCountUTest::harness(int n_loops, const char* cmd)
 
 // ============================================================
 
-// Warning: this test is badly designed, and can occasionally fail.
-// I am seeing failure rates of about one in a hundred. The unit test
-// has a built-in race condition: the increment of counts is not atomic
-// with the store of counts. It is quite easy to understand; itt goes
-// like this:
-//
-//     RocksStorage::storeValue(h, key) {
-//         ValuePtr vp = h->getValue(key);  // Get current value.
-//         storeValue(vp);                  // Store what we got.
-//      }
-//
-// The race:
-//     Thread A: enter storeValue(), capture count N from getValue()
-//     Thread B: increment to (N+1), enter storeValue(), capture (N+1)
-//               from getValue(), store (N+1)
-//     Thread A: store what was captured, which was N.
-//
-// The result: AtomSpace contains correct counts, so the first check()
-// passes. However, the Rocks DB has stale counts, and so the "reloaded"
-// check fails.
-//
-// This could be fixed, by fixing the unit test: grab a lock, increment,
-// store, then release lock. But since this failure happens only rarely,
-// I leave this unit test in it's current broken state.
-//
-// If you are reading this: sorry; think of this as the result of my
-// twisted sense of humour: I played a practical joke on you by implying
-// that this is a valid test, when it isn't, really. I had fun writing
-// this. Hope you had fun reading it.
-//
 void ThreadCountUTest::test_tv_incr(void)
 {
 	logger().info("BEGIN TEST: %s", __FUNCTION__);
