@@ -126,12 +126,18 @@ std::string RocksStorage::writeFrame(const Handle& hasp)
 	sid = get_new_aid();
 	updateFrameMap(hasp, sid);
 
-	// The rest is safe to do in parallel.
-	lck.unlock();
-
+	// The writes that publish this frame's sid must happen under the
+	// lock: if this section ran unlocked, a parallel issuance for the
+	// same frame could miss the Get() above, and have two different
+	// frame sids issued.  updateFrameMap() does not overwrite an
+	// existing entry, so the frame map would keep the first sid while
+	// the DB record ends up as whichever Put landed last, splitting
+	// the frame's records across two fids.
 	// logger().debug("Frame sid=>>%s<< for >>%s<<", sid.c_str(), sframe.c_str());
 	_rfile->Put(rocksdb::WriteOptions(), "f@" + sframe, sid);
 	_rfile->Put(rocksdb::WriteOptions(), "d@" + sid, sframe);
+
+	lck.unlock();
 
 	return sid;
 }
