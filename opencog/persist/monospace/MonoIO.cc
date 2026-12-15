@@ -520,7 +520,31 @@ Handle MonoStorage::findAlpha(const Handle& h, const std::string& shash,
 	while (std::string::npos != last)
 	{
 		const std::string& cid = alfali.substr(nsk, last-nsk);
-		Handle ha = getAtom(cid);
+
+		// Advance before anything else: a skipped entry must not
+		// spin the loop on the same cid forever.
+		nsk = last + 1;
+		last = alfali.find(' ', nsk);
+
+		Handle ha;
+		try
+		{
+			ha = getAtom(cid);
+		}
+		catch (const IOException& ex)
+		{
+			// The atom listed in the bucket has been deleted since
+			// the bucket was last written: a concurrent removal
+			// deleted its a@ record after the bucket Get above.
+			// It cannot be a match; skip it.
+			logger().debug("findAlpha: >>%s<< is gone; skipping",
+				cid.c_str());
+			continue;
+		}
+
+		// getAtom() returns UNDEFINED when the atom's type is
+		// unknown (obsolete dataset); never dereference that.
+		if (nullptr == ha) continue;
 
 		// If content compares, then we got it.
 		if (*ha == *h) { sid = cid; return ha; }
@@ -606,6 +630,14 @@ void MonoStorage::remIncoming(const std::string& sid,
 void MonoStorage::remFromSidList(const std::string& klist,
                                   const std::string& sid)
 {
+	// The hash-bucket update is a read-modify-write, and the store
+	// side (appendToSidList) runs under _mtx_sid; take the same lock
+	// here, or a concurrent store and delete of the same bucket race:
+	// both Get the list, and the last Put wins, losing the other's
+	// update.  The caller (removeSatom) holds no lock, and nothing
+	// called from here takes _mtx_sid, so there is no nesting.
+	std::lock_guard<std::mutex> lck(_mtx_sid);
+
 	std::string sidlist;
 	_rfile->Get(rocksdb::ReadOptions(), klist, &sidlist);
 
@@ -687,7 +719,22 @@ void MonoStorage::removeSatom(const std::string& satom,
 	if (0 < paren)
 	{
 		const std::string& shash = satom.substr(0, paren);
-		remFromSidList(shash, sid);
+		// Two threads may race to delete the same atom: with the
+		// bucket update serialized under _mtx_sid, the loser's
+		// consistency check throws NotFoundException.  If the atom
+		// is really gone, we lost the race; ignore it, exactly as
+		// the remIncoming loser handling below does.
+		try
+		{
+			remFromSidList(shash, sid);
+		}
+		catch (const NotFoundException& ex)
+		{
+			std::string gone;
+			rocksdb::Status s = _rfile->Get(rocksdb::ReadOptions(),
+				"a@" + sid + ":", &gone);
+			if (s.ok()) throw;
+		}
 	}
 
 	// If the atom to be deleted is a link, we need to loop over
